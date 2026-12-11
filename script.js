@@ -124,7 +124,7 @@ const products = [
 ];
 
 
-// 4. RENDER PRODUCTS ON THE PAGE
+// 4. RENDER PRODUCTS
 
 function renderProducts() {
 
@@ -154,13 +154,77 @@ function renderProducts() {
     `).join("");
 }
 
-// Generate the product cards
 renderProducts();
 
 
-// 5. DISPLAY CHAT MESSAGES
+// 5. CHAT HISTORY - CHALLENGE F
 
-function displayMessage(message, sender) {
+const CHAT_STORAGE_KEY = "scentAtelierChatHistory";
+
+let chatHistory = [];
+
+
+// Load saved conversation from localStorage
+
+function loadChatHistory() {
+
+    try {
+
+        const savedHistory = localStorage.getItem(CHAT_STORAGE_KEY);
+
+        if (savedHistory) {
+
+            const parsedHistory = JSON.parse(savedHistory);
+
+            if (Array.isArray(parsedHistory)) {
+
+                chatHistory = parsedHistory.filter(item =>
+                    item &&
+                    typeof item.message === "string" &&
+                    (item.sender === "user" || item.sender === "bot")
+                );
+
+            }
+        }
+
+    } catch (error) {
+
+        console.error("Could not load chat history:", error);
+
+        chatHistory = [];
+    }
+
+    // Restore saved messages on the page
+
+    chatHistory.forEach(item => {
+        displayMessage(item.message, item.sender, false);
+    });
+
+}
+
+
+// Save conversation to localStorage
+
+function saveChatHistory() {
+
+    try {
+
+        localStorage.setItem(
+            CHAT_STORAGE_KEY,
+            JSON.stringify(chatHistory)
+        );
+
+    } catch (error) {
+
+        console.error("Could not save chat history:", error);
+    }
+
+}
+
+
+// 6. DISPLAY CHAT MESSAGES
+
+function displayMessage(message, sender, save = true) {
 
     const messageElement = document.createElement("div");
 
@@ -174,10 +238,22 @@ function displayMessage(message, sender) {
     chatMessages.appendChild(messageElement);
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Add message to saved history
+
+    if (save) {
+
+        chatHistory.push({
+            message: message,
+            sender: sender
+        });
+
+        saveChatHistory();
+    }
 }
 
 
-// 6. DISPLAY LOADING MESSAGE
+// 7. DISPLAY LOADING MESSAGE
 
 function showLoading() {
 
@@ -200,7 +276,7 @@ function showLoading() {
 }
 
 
-// 7. REMOVE LOADING MESSAGE
+// 8. REMOVE LOADING MESSAGE
 
 function hideLoading() {
 
@@ -213,7 +289,7 @@ function hideLoading() {
 }
 
 
-// 8. SEND MESSAGE TO THE CHATBOT
+// 9. SEND MESSAGE TO THE CHATBOT
 
 async function sendMessage(message) {
 
@@ -268,9 +344,13 @@ async function sendMessage(message) {
 }
 
 
-// 9. HANDLE CHAT FORM SUBMISSION
+// 10. HANDLE CHAT FORM SUBMISSION
 
 if (chatForm && chatInput && chatMessages) {
+
+    // Restore previous conversation when page loads
+
+    loadChatHistory();
 
     chatForm.addEventListener("submit", async (event) => {
 
@@ -282,13 +362,12 @@ if (chatForm && chatInput && chatMessages) {
             return;
         }
 
-        // Display customer message
+        // Display and save customer message
+
         displayMessage(userMessage, "user");
 
-        // Clear input
         chatInput.value = "";
 
-        // Disable input while processing
         chatInput.disabled = true;
 
         const sendButton = chatForm.querySelector(
@@ -300,7 +379,6 @@ if (chatForm && chatInput && chatMessages) {
             sendButton.textContent = "Sending...";
         }
 
-        // Show loading indicator
         showLoading();
 
         try {
@@ -309,7 +387,8 @@ if (chatForm && chatInput && chatMessages) {
 
             hideLoading();
 
-            // Display chatbot response
+            // Display and save chatbot response
+
             displayMessage(botReply, "bot");
 
         } catch (error) {
@@ -323,7 +402,6 @@ if (chatForm && chatInput && chatMessages) {
 
         } finally {
 
-            // Re-enable input
             chatInput.disabled = false;
 
             if (sendButton) {
@@ -343,7 +421,8 @@ if (chatForm && chatInput && chatMessages) {
 }
 
 
-// 10. VERIFY APPLICATION
+// 11. VERIFY APPLICATION
 
 console.log("Scent Atelier initialized successfully!");
 console.log(`${products.length} products loaded successfully.`);
+console.log("Chat history feature initialized successfully!");
